@@ -47,7 +47,11 @@ The four `src` projects are NuGet packages; everything else sets `IsPackable=fal
 - `icon.png` at the root (128 x 128, transparent) is embedded in all four packages via `PackageIcon`: a shield
   with three field bars, the middle one faded for a masked field. Embedded, because nuget.org ignores
   `PackageIconUrl`. Like the license, it is fixed per published version.
-- The four ids were free on nuget.org when checked before the first release (2026-11-04).
+- The four ids were free on nuget.org when checked before the first release (2026-11-04). Published: 1.0.0.
+  1.0.1 (split role queries) is packed, waiting for upload; CleanArchScaffolder pins
+  `GeneratorOptions.SecurityBuilderVersion` and stays on 1.0.0 until 1.0.1 is indexed.
+- `docs/CLAUDE-for-new-projects.md` is the usage guide for consuming projects. CleanArchScaffolder embeds a copy
+  (`CleanArchScaffolder.Core/Templates/SecurityBuilder.CLAUDE.md`); keep the two identical.
 - Releasing by hand: pack in Release, then upload each `.nupkg` (and `.snupkg`) on nuget.org's Upload page,
   core first. A published version can never be deleted or reused, only unlisted.
 
@@ -72,7 +76,7 @@ The four `src` projects are NuGet packages; everything else sets `IsPackable=fal
 | `Abstractions/ICurrentUser.cs`, `StaticCurrentUser.cs` | Who the caller is (identity), separate from `SecurityContext` (authorization). `StaticCurrentUser.Anonymous`/`.System` for jobs and seeding. |
 | `Abstractions/IRolePermissionStore.cs`, `IRolePermissionCache.cs` | Role names => roles with permissions; invalidation an admin calls after editing a role. |
 | `Common/RolePermissionCache.cs`, `CachedRolePermissionStore.cs` | Dictionary cache (default 5 min) and the decorator that asks the real store only for the names it is missing. A cached `Role` is shared, so treat it as read-only. |
-| EF: `RolePermissionStore.cs` | Reads roles `AsNoTracking`, matched on `ToUpper()` rather than trusting the provider's collation; `AddRolePermissionStore<TContext>(cacheDuration?)` wires it behind the cache (`TimeSpan.Zero` = no cache). |
+| EF: `RolePermissionStore.cs` | Reads roles `AsNoTracking` and `AsSplitQuery`, matched on `ToUpper()` rather than trusting the provider's collation; `AddRolePermissionStore<TContext>(cacheDuration?)` wires it behind the cache (`TimeSpan.Zero` = no cache). |
 | ASP: `SecuritySignInMiddleware.cs` | `UseSecurityBuilder()`, placed after `UseAuthentication`: role claims => permissions => `SignIn`. Unauthenticated stays anonymous. |
 | ASP: `SecurityBuilderOptions.cs`, `HttpContextCurrentUser.cs` | The claim types to read (role, id, name, email); `ICurrentUser` over `IHttpContextAccessor`, anonymous when there is no request. |
 | ASP: `AccessDeniedExceptionHandler.cs` | `AccessDeniedException` => 403 ProblemDetails with `deniedFields`. Needs `app.UseExceptionHandler()`, which itself refuses to start without `AddProblemDetails()` or an error path - the host adds one. |
@@ -147,6 +151,10 @@ W1-W12 writes, Q1-Q24 reads, A1-A17 sign-in and role loading, T1-T14 tokens, U1-
   through `IProblemDetailsService`, so `AddSecurityBuilder` does not change how the rest of the app renders errors.
   Found in Step 5: a bare `app.UseExceptionHandler()` throws at startup unless the host also calls
   `AddProblemDetails()` or sets an error path, even with an `IExceptionHandler` registered.
+- **Every role query is `AsSplitQuery()`** (1.0.1). A role auto-includes its permissions and their fields, two
+  levels of collections; in one query EF logs `MultipleCollectionIncludeWarning` on every request. The test
+  database turns that warning into an error, so a role query without it - library or test - fails the suite.
+  Consumers loading roles themselves need it too; the README and the usage guide say so.
 - **Every key the domain generates is `ValueGeneratedNever`** (found in Step 5). Entities make their own
   `Guid` ids in their constructors; left to the convention, EF takes a new entity found in a navigation with
   its key already set for an existing one and sends an `UPDATE` (`DbUpdateConcurrencyException`, 0 rows).

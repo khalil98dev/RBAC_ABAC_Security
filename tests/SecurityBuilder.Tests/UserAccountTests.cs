@@ -177,7 +177,7 @@ public class UserAccountTests : IDisposable
 
         _database.AsSystem(db =>
         {
-            db.Remove(db.Set<Role>().Single(role => role.RoleName == "Viewer"));
+            db.Remove(db.Set<Role>().AsSplitQuery().Single(role => role.RoleName == "Viewer"));
             return db.SaveChanges();
         });
 

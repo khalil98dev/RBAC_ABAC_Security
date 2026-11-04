@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using SecurityBuilder.Common;
 using SecurityBuilder.EntityFrameworkCore;
 using SecurityBuilder.Tests.Aggregates;
@@ -57,10 +58,14 @@ internal sealed class TestDatabase : IDisposable
 
     public Guid MonitorId { get; }
 
+    // A role auto-includes two levels of collections (permissions, then their fields). Loading that in one
+    // query is what EF warns about, and every consumer's log would show it, so here it is an error: a role
+    // query that forgets AsSplitQuery fails the suite instead of passing quietly.
     public AppDbContext Open(SecurityContext security) =>
         new(new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlite(_connection)
             .UseSecurity(security)
+            .ConfigureWarnings(warnings => warnings.Throw(RelationalEventId.MultipleCollectionIncludeWarning))
             .Options);
 
     /// <summary>A context for a fresh user, the way a scoped web request gets one.</summary>

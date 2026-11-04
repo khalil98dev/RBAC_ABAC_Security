@@ -169,7 +169,9 @@ public sealed class UserAccountService<TContext>(
 
         var upper = names.Select(name => name.ToUpper()).ToArray();
 
+        // Split: a role auto-includes two levels of collections; see RolePermissionStore.
         return await context.Set<Role>()
+            .AsSplitQuery()
             .Where(role => upper.Contains(role.RoleName.ToUpper()))
             .ToListAsync(cancellationToken);
     }

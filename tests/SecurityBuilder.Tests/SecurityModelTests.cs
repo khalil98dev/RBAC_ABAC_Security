@@ -23,7 +23,7 @@ public class SecurityModelTests
             return db.SaveChanges();
         });
 
-        var loaded = database.AsSystem(db => db.Set<Role>().Single(role => role.RoleId == saved.RoleId));
+        var loaded = database.AsSystem(db => db.Set<Role>().AsSplitQuery().Single(role => role.RoleId == saved.RoleId));
 
         Assert.Equal("Sales", loaded.RoleName);
         Assert.Equal(3, loaded.ResourcePermissions.Count);
@@ -80,7 +80,7 @@ public class SecurityModelTests
             return db.SaveChanges();
         });
 
-        var loaded = database.AsSystem(db => db.Set<Role>().Single(r => r.RoleId == role.RoleId));
+        var loaded = database.AsSystem(db => db.Set<Role>().AsSplitQuery().Single(r => r.RoleId == role.RoleId));
 
         var access = TestSecurity.For(loaded).Authorize<Order>(ResourceActions.Read, FieldsActions.Read);
 
@@ -135,7 +135,7 @@ public class SecurityModelTests
 
         database.AsSystem(db =>
         {
-            var role = db.Set<Role>().Single(r => r.RoleId == sales.RoleId);
+            var role = db.Set<Role>().AsSplitQuery().Single(r => r.RoleId == sales.RoleId);
 
             var result = role.ApplyPermissions(
             [
@@ -147,7 +147,7 @@ public class SecurityModelTests
             return db.SaveChanges();
         });
 
-        var loaded = database.AsSystem(db => db.Set<Role>().Single(r => r.RoleId == sales.RoleId));
+        var loaded = database.AsSystem(db => db.Set<Role>().AsSplitQuery().Single(r => r.RoleId == sales.RoleId));
 
         var order = Assert.Single(loaded.ResourcePermissions);
 

@@ -99,6 +99,12 @@ A field that can be hidden must be projected into a type that can hold `null`; p
 non-nullable one throws, because `0` would be indistinguishable from real data. Entities returned
 without a projection are left whole: they are for commands, never for clients.
 
+## Loading roles yourself
+
+A `Role` always loads with its permissions and their fields. When your own code queries roles, for an admin
+screen for example, add `.AsSplitQuery()`, or EF warns that it is joining two levels of collections into one
+query. The library's own role queries already do.
+
 ## Known limit
 
 `ExecuteUpdate` and `ExecuteDelete` bypass both the change tracker and projections, so they are not

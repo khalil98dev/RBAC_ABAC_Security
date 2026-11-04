@@ -32,8 +32,11 @@ public sealed class RolePermissionStore<TContext>(TContext context) : IRolePermi
         // Compared in upper case rather than relying on the database collation, which is case-sensitive
         // on some providers and not on others. A role table is small and the result is cached, so the
         // unused index costs nothing. A name with no row behind it simply yields nothing.
+        // Split: a role auto-includes its permissions and their fields, two levels of collections that EF
+        // would otherwise join into one query and warn about on every request.
         return await context.Set<Role>()
             .AsNoTracking()
+            .AsSplitQuery()
             .Where(role => names.Contains(role.RoleName.ToUpper()))
             .ToListAsync(cancellationToken);
     }

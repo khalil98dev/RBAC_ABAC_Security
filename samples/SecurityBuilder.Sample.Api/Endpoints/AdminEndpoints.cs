@@ -27,7 +27,7 @@ internal static class AdminEndpoints
         var admin = app.MapGroup("/admin").RequireAuthorization(policy => policy.RequireRole("Admin"));
 
         admin.MapGet("/roles", async (SampleDbContext db, CancellationToken ct) =>
-            (await db.Set<Role>().AsNoTracking().OrderBy(role => role.RoleName).ToListAsync(ct)).Select(ToDto));
+            (await db.Set<Role>().AsNoTracking().AsSplitQuery().OrderBy(role => role.RoleName).ToListAsync(ct)).Select(ToDto));
 
         // R7: every error comes back at once, as 400, and the role is left as it was.
         admin.MapPut("/roles/{name}/permissions", async (
@@ -38,7 +38,7 @@ internal static class AdminEndpoints
             IRolePermissionCache cache,
             CancellationToken ct) =>
         {
-            var role = await db.Set<Role>().SingleOrDefaultAsync(role => role.RoleName.ToUpper() == name.ToUpper(), ct);
+            var role = await db.Set<Role>().AsSplitQuery().SingleOrDefaultAsync(role => role.RoleName.ToUpper() == name.ToUpper(), ct);
 
             if (role is null)
                 return Results.NotFound();
