@@ -8,9 +8,9 @@
     work as a set: the EF query interceptor is safe only next to the cache key generator, the identity
     package's tokens are read by the AspNetCore middleware. Mixing versions is not supported.
 
-    Pack with:  dotnet pack SecurityBuilder.slnx -c Release
-    A release:  dotnet pack SecurityBuilder.slnx -c Release -p:VersionPrefix=0.2.0
-    A preview:  dotnet pack SecurityBuilder.slnx -c Release -p:VersionSuffix=preview.1
+    Pack with:  dotnet pack SecurityBuilder.Packages.slnf -c Release
+    A release:  dotnet pack SecurityBuilder.Packages.slnf -c Release -p:VersionPrefix=0.2.0
+    A preview:  dotnet pack SecurityBuilder.Packages.slnf -c Release -p:VersionSuffix=preview.1
   -->
   <PropertyGroup>
     <VersionPrefix>0.1.0</VersionPrefix>
@@ -26,6 +26,8 @@
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <PackageTags>authorization;rbac;abac;permissions;field-level-security</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- 128 x 128 PNG, embedded: nuget.org ignores the old PackageIconUrl. -->
+    <PackageIcon>icon.png</PackageIcon>
 
     <!-- The XML docs carry the reasoning (why a field is null, why a hidden field cannot be sorted on),
          so they ship with the package. Not every public member needs one, hence CS1591 is off. -->
@@ -42,6 +44,7 @@
 
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)..\README.md" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)..\icon.png" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>
 
 </Project>

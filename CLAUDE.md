@@ -44,6 +44,9 @@ The four `src` projects are NuGet packages; everything else sets `IsPackable=fal
   work from the nupkgs.
 - MIT: `PackageLicenseExpression` in `src/Directory.Build.props` (never `PackageLicenseFile` as well - pack
   refuses both), and the full text with the copyright line in `LICENSE` at the root.
+- `icon.png` at the root (128 x 128, transparent) is embedded in all four packages via `PackageIcon`: a shield
+  with three field bars, the middle one faded for a masked field. Embedded, because nuget.org ignores
+  `PackageIconUrl`. Like the license, it is fixed per published version.
 - The four ids were free on nuget.org when checked before the first release (2026-11-04).
 - Releasing by hand: pack in Release, then upload each `.nupkg` (and `.snupkg`) on nuget.org's Upload page,
   core first. A published version can never be deleted or reused, only unlisted.
