@@ -32,6 +32,9 @@ internal static class TestSecurity
     public static Role ProductManager() => Build("ProductManager", "Manages products but not prices",
         new PermissionGrant("Product", ResourceActions.Create | ResourceActions.Read | ResourceActions.Set));
 
+    public static Role Accountant() => Build("Accountant", "Reads invoices",
+        new PermissionGrant("Invoice", ResourceActions.Read));
+
     public static Dictionary<string, FieldsActions> Fields(params (string Field, FieldsActions Actions)[] fields) =>
         fields.ToDictionary(field => field.Field, field => field.Actions);
 

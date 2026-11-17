@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
+using SecurityBuilder.Common;
+using SecurityBuilder.Permissions;
 using SecurityBuilder.Tests.Aggregates;
 using SecurityBuilder.Tests.Infrastructure;
 
@@ -8,7 +10,7 @@ namespace SecurityBuilder.Tests;
 
 public sealed record OrderDto(Guid Id, DateTime IssueDate, decimal? TotalAmmount, Guid? CustomerId);
 
-/// <summary>Scenarios Q1-Q24: reads checked and masked by the query interceptor (R9-R13).</summary>
+/// <summary>Scenarios Q1-Q25: reads checked and masked by the query interceptor (R9-R13).</summary>
 public class QueryTests
 {
     // ---- projection to a DTO, the normal case (R5) ----
@@ -296,6 +298,22 @@ public class QueryTests
         // Everything above only means something if the cache really is shared. A singleton EF
         // service resolving to the same instance proves both contexts use one service provider.
         Assert.Same(viewer.GetService<ITypeMappingSource>(), sales.GetService<ITypeMappingSource>());
+    }
+
+    [Fact] // Q25
+    public void A_query_with_include_runs_for_a_signed_in_user()
+    {
+        using var database = new TestDatabase();
+        using var db = database.As(TestSecurity.Viewer());
+
+        // Include returns IIncludableQueryable<TEntity, TProperty>: two generic arguments, not one.
+        // The role's navigation is a private property, hence EF.Property.
+        var roles = db.Set<Role>()
+            .Include(role => EF.Property<HashSet<ResourcePermission>>(role, "_resourcePermissions"))
+            .AsSplitQuery()
+            .ToList();
+
+        Assert.NotNull(roles);
     }
 
     private static List<OrderDto> Dtos(AppDbContext db) =>

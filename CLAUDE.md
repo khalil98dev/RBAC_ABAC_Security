@@ -4,7 +4,7 @@ A reusable library for role-based access control on resources (aggregates) plus 
 control. It will be reused in future projects, so the code must stay clean, simple and human-readable.
 
 Current shape: a .NET 10 solution, `SecurityBuilder.slnx`, with the core library, the EF Core
-integration, the ASP.NET Core integration, the opt-in identity package, a sample API, and 125 xUnit
+integration, the ASP.NET Core integration, the opt-in identity package, a sample API, and 134 xUnit
 tests. `dotnet test` must stay green and the
 build must stay warning-free.
 
@@ -67,6 +67,7 @@ The four `src` projects are NuGet packages; everything else sets `IsPackable=fal
 | `Abstractions/IAggregateRoot.cs` | What a securable resource is. The interface lives in the core; the `AggregateRoot` base class is demo code and lives with the tests. |
 | EF: `SecuritySaveChangesInterceptor.cs` | Writes: checks every tracked change before it is saved. Stateless singleton. |
 | EF: `SecurityQueryInterceptor.cs` | Reads: gate 1 per execution, then hands the query to the rewriter. Stateless singleton. |
+| EF: `ReadResourceCollector.cs` | Every secured resource a query reads, for gate 1: sources, navigations (`Include`, `ThenInclude`, `Include("a.b")`, in projections) and auto-includes unless `IgnoreAutoIncludes()`. |
 | EF: `FieldMaskRewriter.cs` | Rewrites hidden fields to `null` in projections, denies them in `Where`/`OrderBy`. |
 | EF: `SecurityCompiledQueryCacheKeyGenerator.cs` | Puts the user's visibility in EF's query cache key. Required for the read side to be safe. |
 | EF: `SecurityOptionsExtension.cs` | Carries the scope's `SecurityContext` on the DbContext options; `GetSecurity()`. |
@@ -91,7 +92,7 @@ The four `src` projects are NuGet packages; everything else sets `IsPackable=fal
 | Id: `UserTokenSubjectProvider.cs`, `UserServiceCollectionExtensions.cs` | `ITokenSubjectProvider` over the users table; `AddUsers<TContext>()`. |
 
 Tests keep the original scenario ids in comments: V1-V10 grant validation, E1-E19 evaluation,
-W1-W12 writes, Q1-Q24 reads, A1-A17 sign-in and role loading, T1-T14 tokens, U1-U11 users, plus the
+W1-W12 writes, Q1-Q33 reads, A1-A17 sign-in and role loading, T1-T14 tokens, U1-U11 users, plus the
 `ApplySecurityModel` round trip and replacing a saved role's permissions.
 
 ## Rules (do not change them without asking the owner)
@@ -113,7 +114,9 @@ W1-W12 writes, Q1-Q24 reads, A1-A17 sign-in and role loading, T1-T14 tokens, U1-
 
 - **R9** Reading is an action like any other. Loading an entity to change or delete it needs resource
   `Read`, so a role that may `Delete` but not `Read` cannot load the entity itself.
-- **R10** Resource `Read` denied => `AccessDeniedException`, thrown per execution and never cached.
+- **R10** Resource `Read` denied => `AccessDeniedException`, thrown per execution and never cached. This
+  covers a resource reached through a navigation too: `Include`, `ThenInclude`, a string include, an
+  auto-include, or a navigation inside a `Select`. Denied, not silently left out.
 - **R11** A hidden field inside a `Select` projection becomes `null`. Used anywhere else - `Where`,
   `OrderBy`, aggregates - it throws `AccessDeniedException`, so a value cannot be inferred by
   filtering or sorting.

@@ -1,5 +1,6 @@
 ﻿using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Metadata;
 using SecurityBuilder.Actions;
 
 namespace SecurityBuilder.EntityFrameworkCore;
@@ -33,45 +34,21 @@ public sealed class SecurityQueryInterceptor : IQueryExpressionInterceptor
 
         var registry = security.Registry;
 
-        DenyUnreadableResources(queryExpression, registry, security);
+        DenyUnreadableResources(queryExpression, eventData.Context!.Model, registry, security);
 
         return FieldMaskRewriter.Rewrite(queryExpression, registry, security.Access);
     }
 
     /// <summary>Step 1: a resource whose Read is secured and not granted stops the whole request.</summary>
-    private static void DenyUnreadableResources(Expression query, SecurityRegistry registry, SecurityContext security)
+    private static void DenyUnreadableResources(
+        Expression query, IModel model, SecurityRegistry registry, SecurityContext security)
     {
-        foreach (var resourceType in new ResourceCollector(registry).Collect(query))
+        foreach (var resourceType in new ReadResourceCollector(model, registry).Collect(query))
         {
             var result = security.Access.Authorize(resourceType, ResourceActions.Read);
 
             if (!result.IsAllowed)
                 throw new AccessDeniedException(result.Reason ?? "Access denied.", []);
         }
-    }
-
-    /// <summary>The secured resources a query reads from.</summary>
-    private sealed class ResourceCollector(SecurityRegistry registry) : ExpressionVisitor
-    {
-        private readonly HashSet<Type> _resources = [];
-
-        public IReadOnlyCollection<Type> Collect(Expression query)
-        {
-            Visit(query);
-            return _resources;
-        }
-
-        public override Expression? Visit(Expression? node)
-        {
-            if (ElementType(node?.Type) is { } element && registry.TryGetResource(element, out _))
-                _resources.Add(element);
-
-            return base.Visit(node);
-        }
-
-        private static Type? ElementType(Type? type) =>
-            type is { IsGenericType: true } && typeof(IQueryable).IsAssignableFrom(type)
-                ? type.GetGenericArguments().SingleOrDefault()
-                : null;
     }
 }

@@ -36,7 +36,7 @@ public class DependencyInjectionTests
 
         var registry = provider.GetRequiredService<SecurityRegistry>();
 
-        Assert.Equal(["Customer", "Order", "Product"], registry.Resources.Select(r => r.Name).Order());
+        Assert.Equal(["Customer", "Invoice", "Order", "Product"], registry.Resources.Select(r => r.Name).Order());
     }
 
     [Fact]
